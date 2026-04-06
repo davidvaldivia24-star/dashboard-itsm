@@ -1,0 +1,132 @@
+networks:
+  itsm-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  mysql-mantis-data:
+  redmine-data:
+  mantis-data:
+
+services:
+
+  mysql:
+    image: mysql:8
+    container_name: itsm-mysql
+    restart: unless-stopped
+    
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: itsm_panel
+      MYSQL_USER: itsm_user
+      MYSQL_PASSWORD: itsm_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    networks:
+      - itsm-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mysql-mantis:
+    image: mysql:5.7
+    container_name: itsm-mysql-mantis
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: mantis
+      MYSQL_USER: mantis_user
+      MYSQL_PASSWORD: mantis_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-mantis-data:/var/lib/mysql
+    networks:
+      - itsm-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redmine:
+    image: redmine:5.1
+    container_name: itsm-redmine
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      REDMINE_DB_MYSQL: mysql
+      REDMINE_DB_DATABASE: redmine
+      REDMINE_DB_USERNAME: root
+      REDMINE_DB_PASSWORD: rootpass
+      REDMINE_SECRET_KEY_BASE: supersecretkey123
+    ports:
+      - "3000:3000"
+    volumes:
+      - redmine-data:/usr/src/redmine/files
+    networks:
+      - itsm-network
+
+  mantis:
+    image: vimagick/mantisbt:latest
+    container_name: itsm-mantis
+    restart: unless-stopped
+    depends_on:
+      mysql-mantis:
+        condition: service_healthy
+    environment:
+      MANTIS_DB_HOST: mysql-mantis
+      MANTIS_DB_NAME: mantis
+      MANTIS_DB_USER: root
+      MANTIS_DB_PASS: rootpass
+    ports:
+      - "8080:80"
+    volumes:
+      - mantis-data:/var/www/html/uploads
+    networks:
+      - itsm-network
+
+  backend:
+    build: ./backend
+    container_name: itsm-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: itsm_panel
+      DB_USER: itsm_user
+      DB_PASS: itsm_pass
+      REDMINE_URL: http://redmine:3000
+      REDMINE_API_KEY: 99c509d57163bd25db016245761d804816cd5d86
+      MANTIS_URL: http://mantis
+      MANTIS_USER: administrator
+      MANTIS_PASS: root
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - itsm-network
+
+  frontend:
+    build: ./frontend
+    container_name: itsm-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - itsm-network
