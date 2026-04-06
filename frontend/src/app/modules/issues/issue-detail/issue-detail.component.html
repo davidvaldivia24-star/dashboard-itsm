@@ -1,0 +1,121 @@
+<!-- =========================================================================
+  src/app/modules/issues/issue-detail/issue-detail.component.html
+  Modal de detalle completo de un ticket
+========================================================================= -->
+
+<!-- Cabecera del modal -->
+<div mat-dialog-title class="modal-header">
+  <span>Detalle del Ticket</span>
+  <button mat-icon-button (click)="cerrar()">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<!-- Contenido del modal -->
+<mat-dialog-content class="modal-content">
+
+  <!-- Spinner mientras carga -->
+  <div class="loading-state" *ngIf="cargando">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Cargando detalle...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-state" *ngIf="error && !cargando">
+    <mat-icon color="warn">error_outline</mat-icon>
+    <p>No se pudo cargar el detalle del ticket</p>
+    <button mat-stroked-button (click)="cargarDetalle()">Reintentar</button>
+  </div>
+
+  <!-- Detalle del ticket -->
+  <div class="detalle-container" *ngIf="issue && !cargando">
+
+    <!-- Título -->
+    <h2 class="ticket-titulo">{{ issue.titulo }}</h2>
+
+    <!-- Badges de estado y prioridad -->
+    <div class="badges-row">
+      <span class="badge estado">{{ issue.estado || '—' }}</span>
+      <span class="badge prioridad">{{ issue.prioridad || '—' }}</span>
+    </div>
+
+    <!-- Origen del ticket -->
+    <mat-divider></mat-divider>
+    <div class="seccion">
+      <h3>Origen</h3>
+      <div class="campos-grid">
+        <div class="campo">
+          <span class="etiqueta">ITSM</span>
+          <span class="valor">{{ issue.itsm_nombre }}</span>
+        </div>
+        <div class="campo">
+          <span class="etiqueta">Organismo</span>
+          <span class="valor">{{ issue.itsm_organismo }}</span>
+        </div>
+        <div class="campo">
+          <span class="etiqueta">ID externo</span>
+          <span class="valor">#{{ issue.external_id }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Personas -->
+    <mat-divider></mat-divider>
+    <div class="seccion">
+      <h3>Personas</h3>
+      <div class="campos-grid">
+        <div class="campo">
+          <span class="etiqueta">Creado por</span>
+          <span class="valor">{{ issue.creado_por || '—' }}</span>
+        </div>
+        <div class="campo">
+          <span class="etiqueta">Asignado a</span>
+          <span class="valor">{{ issue.asignado_a || 'Sin asignar' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fechas -->
+    <mat-divider></mat-divider>
+    <div class="seccion">
+      <h3>Fechas</h3>
+      <div class="campos-grid">
+        <div class="campo">
+          <span class="etiqueta">Fecha de creación</span>
+          <span class="valor">{{ issue.fecha_creacion | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="campo">
+          <span class="etiqueta">Última actualización</span>
+          <span class="valor">{{ issue.fecha_actualizacion | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="campo">
+          <span class="etiqueta">Última sincronización</span>
+          <span class="valor">{{ issue.sincronizado_en | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Descripción -->
+    <mat-divider></mat-divider>
+    <div class="seccion">
+      <h3>Descripción</h3>
+      <div class="descripcion">
+        {{ issue.descripcion || 'Sin descripción' }}
+      </div>
+    </div>
+
+  </div>
+</mat-dialog-content>
+
+<!-- Botones del modal -->
+<mat-dialog-actions align="end">
+  <button mat-stroked-button (click)="cerrar()">
+    Cerrar
+  </button>
+  <button mat-raised-button color="primary"
+          (click)="irAIssue()"
+          [disabled]="!issue?.url_issue">
+    <mat-icon>open_in_new</mat-icon>
+    Ir al ticket original
+  </button>
+</mat-dialog-actions>

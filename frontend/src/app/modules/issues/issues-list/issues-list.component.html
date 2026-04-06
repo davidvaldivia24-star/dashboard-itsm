@@ -1,0 +1,225 @@
+<!-- =========================================================================
+  src/app/modules/issues/issues-list/issues-list.component.html
+  Panel con identidad visual de la Junta de Andalucía
+========================================================================= -->
+
+<div class="panel-container">
+
+  <!-- CABECERA CON LOGO JUNTA DE ANDALUCÍA -->
+  <div class="panel-header">
+    <div class="header-content">
+
+      <div class="logo-container">
+        <img
+          class="logo-junta"
+          src="logo-junta.png"
+          alt="Junta de Andalucía"
+        />
+      </div>
+
+      <div class="titulo-container">
+        <h1>Panel Unificado de Gestión de Tickets ITSM</h1>
+        <p class="subtitulo">Sistema de monitorización centralizada de incidencias</p>
+      </div>
+
+      <div class="header-badge">
+        {{ totalIssues }} tickets encontrados
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FILTROS -->
+  <mat-card class="filtros-card">
+    <mat-card-content>
+      <form [formGroup]="filtrosForm">
+
+        <p class="filtros-titulo">
+          <mat-icon>filter_list</mat-icon>
+          Filtros de búsqueda
+        </p>
+
+        <div class="filtros-grid">
+
+          <!-- 1. ITSM de origen (primero) -->
+          <mat-form-field appearance="outline">
+            <mat-label>ITSM de origen</mat-label>
+            <mat-select formControlName="itsm_source_id">
+              <mat-option value="">Todos</mat-option>
+              <mat-option *ngFor="let itsm of itsmSources" [value]="itsm.id">
+                {{ itsm.nombre }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <!-- 2. Estado (filtrado según ITSM seleccionado) -->
+          <mat-form-field appearance="outline">
+            <mat-label>Estado</mat-label>
+            <mat-select formControlName="estado">
+              <mat-option value="">Todos</mat-option>
+              <mat-option *ngFor="let estado of estados" [value]="estado">
+                {{ estado }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <!-- 3. Prioridad (filtrada según ITSM seleccionado) -->
+          <mat-form-field appearance="outline">
+            <mat-label>Prioridad</mat-label>
+            <mat-select formControlName="prioridad">
+              <mat-option value="">Todas</mat-option>
+              <mat-option *ngFor="let prioridad of prioridades" [value]="prioridad">
+                {{ prioridad }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <!-- 4. Fecha desde -->
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha desde</mat-label>
+            <input matInput [matDatepicker]="pickerDesde" formControlName="fecha_desde">
+            <mat-datepicker-toggle matSuffix [for]="pickerDesde"></mat-datepicker-toggle>
+            <mat-datepicker #pickerDesde></mat-datepicker>
+          </mat-form-field>
+
+          <!-- 5. Fecha hasta -->
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha hasta</mat-label>
+            <input matInput [matDatepicker]="pickerHasta" formControlName="fecha_hasta">
+            <mat-datepicker-toggle matSuffix [for]="pickerHasta"></mat-datepicker-toggle>
+            <mat-datepicker #pickerHasta></mat-datepicker>
+          </mat-form-field>
+
+          <!-- 6. Búsqueda libre (al final) -->
+          <mat-form-field appearance="outline">
+            <mat-label>Buscar por título o descripción</mat-label>
+            <input matInput formControlName="texto" placeholder="Escribe para buscar...">
+          </mat-form-field>
+
+        </div>
+
+        <div class="filtros-actions">
+          <button mat-stroked-button color="warn" (click)="limpiarFiltros()">
+            <mat-icon>clear</mat-icon>
+            Limpiar filtros
+          </button>
+          <button mat-raised-button (click)="aplicarFiltros()">
+            <mat-icon>search</mat-icon>
+            Aplicar filtros
+          </button>
+        </div>
+
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- TABLA -->
+  <mat-card class="tabla-card">
+    <mat-card-content>
+
+      <div class="loading-overlay" *ngIf="cargando">
+        <mat-spinner diameter="50"></mat-spinner>
+      </div>
+
+      <div class="tabla-wrapper">
+        <table mat-table [dataSource]="issues" matSort (matSortChange)="onSortChange($event)" class="tabla-issues">
+
+          <ng-container matColumnDef="external_id">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header> # </th>
+            <td mat-cell *matCellDef="let issue; let i = index">
+              {{ (paginaActual - 1) * limitePorPagina + i + 1 }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="titulo">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header> Título </th>
+            <td mat-cell *matCellDef="let issue" class="celda-titulo">
+              {{ issue.titulo }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="estado">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header> Estado </th>
+            <td mat-cell *matCellDef="let issue">
+              <span class="badge" [ngClass]="getEstadoClass(issue.estado)">
+                {{ issue.estado || '—' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="prioridad">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header> Prioridad </th>
+            <td mat-cell *matCellDef="let issue">
+              <span class="badge" [ngClass]="getPrioridadClass(issue.prioridad)">
+                {{ issue.prioridad || '—' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="itsm_nombre">
+            <th mat-header-cell *matHeaderCellDef> ITSM </th>
+            <td mat-cell *matCellDef="let issue">
+              <div class="itsm-info">
+                <span class="itsm-nombre">{{ issue.itsm_nombre }}</span>
+                <span class="itsm-organismo">{{ issue.itsm_organismo }}</span>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="asignado_a">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header> Asignado a </th>
+            <td mat-cell *matCellDef="let issue"> {{ issue.asignado_a || 'Sin asignar' }} </td>
+          </ng-container>
+
+          <ng-container matColumnDef="fecha_creacion">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header> Fecha creación </th>
+            <td mat-cell *matCellDef="let issue">
+              {{ issue.fecha_creacion | date:'dd/MM/yyyy HH:mm' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef> Acciones </th>
+            <td mat-cell *matCellDef="let issue">
+              <div class="acciones">
+                <button mat-icon-button
+                        matTooltip="Ver detalles"
+                        (click)="verDetalle(issue)">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+                <button mat-icon-button
+                        matTooltip="Ir al ticket original"
+                        (click)="irAIssue(issue.url_issue)"
+                        [disabled]="!issue.url_issue">
+                  <mat-icon>open_in_new</mat-icon>
+                </button>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columnasTabla; sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: columnasTabla; trackBy: trackByIssue" class="fila-ticket"></tr>
+
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell sin-datos" [attr.colspan]="columnasTabla.length">
+              <mat-icon>inbox</mat-icon>
+              <p>No se encontraron tickets con los filtros aplicados</p>
+            </td>
+          </tr>
+
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalIssues"
+        [pageSize]="limitePorPagina"
+        [pageSizeOptions]="opcionesLimite"
+        [pageIndex]="paginaActual - 1"
+        (page)="onPageChange($event)"
+        showFirstLastButtons>
+      </mat-paginator>
+
+    </mat-card-content>
+  </mat-card>
+
+</div>
