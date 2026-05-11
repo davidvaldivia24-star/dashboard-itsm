@@ -1,7 +1,3 @@
-// =============================================================================
-// src/app/app.routes.ts
-// =============================================================================
-
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
@@ -12,10 +8,15 @@ export const routes: Routes = [
   },
   {
     path: 'issues',
-    // Con standalone cargamos el componente directamente, sin módulo
     loadComponent: () =>
       import('./modules/issues/issues-list/issues-list.component')
         .then(m => m.IssuesListComponent)
+  },
+  {
+    path: 'config',
+    loadComponent: () =>
+      import('./modules/config/config-estados/config-estados.component')
+        .then(m => m.ConfigEstadosComponent)
   },
   {
     path: '**',

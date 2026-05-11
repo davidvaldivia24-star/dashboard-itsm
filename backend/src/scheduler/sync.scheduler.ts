@@ -14,11 +14,9 @@ import { MantisAdapter } from '../adapters/mantis.adapter';
 import { Issue } from '../models/issue.model';
 import { SyncLog } from '../models/sync-log.model';
  import { IssuesService } from '../services/issues.service';
+ import { recargarMappings } from '../services/normalizer';
 
-// =============================================================================
-// FUNCIÓN PRINCIPAL: sincroniza un ITSM completo
-// Recibe el adaptador y el ID del ITSM en la base de datos
-// =============================================================================
+
 const sincronizarITSM = async (
   adaptador: RedmineAdapter | MantisAdapter,
   itsmSourceId: number,
@@ -45,45 +43,39 @@ const sincronizarITSM = async (
     // -----------------------------------------------------------------
     const issues: Issue[] = await adaptador.obtenerIssues();
 
-    // -----------------------------------------------------------------
-    // 3. Guardamos cada ticket en MySQL
-    //    Usamos INSERT ... ON DUPLICATE KEY UPDATE para:
-    //    - Si el ticket NO existe → lo inserta (ticket nuevo)
-    //    - Si el ticket YA existe → lo actualiza (ticket modificado)
-    //    Esto funciona gracias al UNIQUE KEY (itsm_source_id, external_id)
-    //    que definimos en el SQL
-    // -----------------------------------------------------------------
     let ticketsCreados = 0;
     let ticketsActualizados = 0;
 
     for (const issue of issues) {
       const [result]: any = await pool.execute(
-        `INSERT INTO issues 
-          (itsm_source_id, external_id, titulo, descripcion, estado, prioridad,
-           creado_por, asignado_a, fecha_creacion, fecha_actualizacion, url_issue)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE
-           titulo              = VALUES(titulo),
-           descripcion         = VALUES(descripcion),
-           estado              = VALUES(estado),
-           prioridad           = VALUES(prioridad),
-           asignado_a          = VALUES(asignado_a),
-           fecha_actualizacion = VALUES(fecha_actualizacion),
-           sincronizado_en     = CURRENT_TIMESTAMP`,
-        [
-          issue.itsm_source_id,
-          issue.external_id,
-          issue.titulo,
-          issue.descripcion   || null,
-          issue.estado        || null,
-          issue.prioridad     || null,
-          issue.creado_por    || null,
-          issue.asignado_a    || null,
-          issue.fecha_creacion       || null,
-          issue.fecha_actualizacion  || null,
-          issue.url_issue     || null
-        ]
-      );
+  `INSERT INTO issues 
+    (itsm_source_id, external_id, titulo, descripcion, estado, estado_normalizado,
+     prioridad, creado_por, asignado_a, fecha_creacion, fecha_actualizacion, url_issue)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+   ON DUPLICATE KEY UPDATE
+     titulo              = VALUES(titulo),
+     descripcion         = VALUES(descripcion),
+     estado              = VALUES(estado),
+     estado_normalizado  = VALUES(estado_normalizado),
+     prioridad           = VALUES(prioridad),
+     asignado_a          = VALUES(asignado_a),
+     fecha_actualizacion = VALUES(fecha_actualizacion),
+     sincronizado_en     = CURRENT_TIMESTAMP`,
+  [
+    issue.itsm_source_id,
+    issue.external_id,
+    issue.titulo,
+    issue.descripcion        || null,
+    issue.estado             || null,
+    issue.estado_normalizado || 'NUEVO',
+    issue.prioridad          || null,
+    issue.creado_por         || null,
+    issue.asignado_a         || null,
+    issue.fecha_creacion     || null,
+    issue.fecha_actualizacion || null,
+    issue.url_issue          || null
+  ]
+);
 
       // affectedRows = 1 → ticket nuevo insertado
       // affectedRows = 2 → ticket existente actualizado
@@ -137,11 +129,10 @@ export const ejecutarSincronizacion = async (): Promise<void> => {
   console.log('🔄 ====== SINCRONIZACIÓN COMPLETADA ======\n');
 };
 
-export const iniciarScheduler = (): void => {
+export const iniciarScheduler = async (): Promise<void> => {
 
-  // Ejecutamos una sincronización inicial al arrancar el servidor
-  // para tener datos desde el primer momento sin esperar 10 minutos
   console.log('⚡ Ejecutando sincronización inicial...');
+  await recargarMappings();
   ejecutarSincronizacion();
 
   // Programamos la sincronización cada 10 minutos

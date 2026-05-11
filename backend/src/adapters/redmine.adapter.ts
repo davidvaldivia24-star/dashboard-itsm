@@ -9,6 +9,7 @@
 
 import axios from 'axios';
 import { Issue } from '../models/issue.model';
+import { normalizarEstado } from '../services/normalizer';
 
 // Así es como Redmine devuelve un ticket por su API REST
 // Lo definimos para que TypeScript nos ayude a no equivocarnos con los campos
@@ -43,11 +44,7 @@ export class RedmineAdapter {
     console.log('🔑 Redmine API Key:', this.apiKey ? 'CARGADA ✅' : 'VACÍA ❌');
   }
 
-  // -------------------------------------------------------------------------
-  // Obtiene todos los tickets de Redmine y los devuelve en formato común
-  // Redmine pagina los resultados de 100 en 100, así que vamos pidiendo
-  // páginas hasta obtenerlos todos
-  // -------------------------------------------------------------------------
+ 
   async obtenerIssues(): Promise<Issue[]> {
     const issues: Issue[] = [];
     let offset = 0;
@@ -98,6 +95,7 @@ export class RedmineAdapter {
       titulo:              redmineIssue.subject,
       descripcion:         redmineIssue.description || '',
       estado:              redmineIssue.status?.name || 'Desconocido',
+      estado_normalizado:  normalizarEstado(redmineIssue.status?.name || '', this.itsmSourceId),
       prioridad:           redmineIssue.priority?.name || 'Normal',
       creado_por:          redmineIssue.author?.name || 'Desconocido',
       asignado_a:          redmineIssue.assigned_to?.name || 'Sin asignar',

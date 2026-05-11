@@ -23,6 +23,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
+import { RouterModule } from '@angular/router';
 
 import {
   IssuesService,
@@ -39,6 +40,7 @@ import { IssueDetailComponent } from '../issue-detail/issue-detail.component';
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    RouterModule, 
     MatTableModule,
     MatSortModule,
     MatPaginatorModule,
@@ -61,7 +63,7 @@ export class IssuesListComponent implements OnInit, OnDestroy {
 
   columnasTabla: string[] = [
     'external_id', 'titulo', 'estado', 'prioridad',
-    'itsm_nombre', 'asignado_a', 'fecha_creacion', 'acciones'
+    'itsm_nombre', 'asignado_a', 'fecha_creacion', 'ans', 'acciones'
   ];
 
   issues: Issue[] = [];
@@ -78,15 +80,12 @@ export class IssuesListComponent implements OnInit, OnDestroy {
   filtrosForm!: FormGroup;
   itsmSources: ITSMSource[] = [];
 
-  // Todos los estados y prioridades disponibles
   todosLosEstados: string[] = [];
   todasLasPrioridades: string[] = [];
 
-  // Estados y prioridades filtrados según el ITSM seleccionado
   estados: string[] = [];
   prioridades: string[] = [];
 
-  // Mapa de estados y prioridades por ITSM
   estadosPorITSM: { [key: number]: string[] } = {};
   prioridadesPorITSM: { [key: number]: string[] } = {};
 
@@ -105,15 +104,12 @@ export class IssuesListComponent implements OnInit, OnDestroy {
     this.cargarITSMSources();
     this.cargarIssues();
 
-    // Refresco automático cada 10 minutos
     this.pollingSubscription = interval(600000).subscribe(() => {
       this.cargarIssues();
     });
 
-    // Escuchar cambios en el ITSM seleccionado para filtrar estados y prioridades
     this.filtrosForm.get('itsm_source_id')?.valueChanges.subscribe((itsmId) => {
       this.actualizarFiltrosDinamicos(itsmId);
-      // Resetear estado y prioridad al cambiar ITSM
       this.filtrosForm.patchValue({ estado: '', prioridad: '' }, { emitEvent: false });
       this.cdr.detectChanges();
     });
@@ -137,16 +133,15 @@ export class IssuesListComponent implements OnInit, OnDestroy {
   private cargarFiltrosDisponibles(): void {
     this.issuesService.getFiltrosDisponibles().subscribe({
       next: (filtros: FiltrosDisponibles) => {
-         console.log('Filtros generales:', filtros);
-        this.todosLosEstados    = filtros.estados;
+        console.log('Filtros generales:', filtros);
+        this.todosLosEstados     = filtros.estados;
         this.todasLasPrioridades = filtros.prioridades;
-        this.estados    = filtros.estados;
-        this.prioridades = filtros.prioridades;
+        this.estados             = filtros.estados;
+        this.prioridades         = filtros.prioridades;
       },
       error: (err) => console.error('Error cargando filtros:', err)
     });
 
-    // Cargar estados y prioridades por ITSM
     this.issuesService.getFiltrosDisponiblesPorITSM().subscribe({
       next: (filtrosPorITSM) => {
         console.log('Filtros por ITSM:', filtrosPorITSM);
@@ -157,10 +152,8 @@ export class IssuesListComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Actualiza los desplegables de estado y prioridad según el ITSM seleccionado
   private actualizarFiltrosDinamicos(itsmId: any): void {
     if (!itsmId) {
-      // Sin ITSM seleccionado → mostrar todos
       this.estados    = this.todosLosEstados;
       this.prioridades = this.todasLasPrioridades;
     } else {
@@ -260,8 +253,42 @@ export class IssuesListComponent implements OnInit, OnDestroy {
     if (!prioridad) return '';
     const p = prioridad.toLowerCase();
     if (p.includes('críti') || p.includes('inmediata') || p.includes('urgente') || p.includes('urgent') || p.includes('alta') || p.includes('high')) return 'prioridad-alta';
-    if (p.includes('media') || p.includes('normal') || p.includes('medium'))                      return 'prioridad-media';
-    if (p.includes('baja')  || p.includes('low')    || p.includes('minor'))                       return 'prioridad-baja';
+    if (p.includes('media') || p.includes('normal') || p.includes('medium')) return 'prioridad-media';
+    if (p.includes('baja')  || p.includes('low')    || p.includes('minor'))  return 'prioridad-baja';
     return '';
+  }
+
+  getANSInfo(issue: Issue): { color: string; texto: string; porcentaje: number } | null {
+    // Solo aplica a tickets en estado NUEVO
+    if (issue.estado_normalizado !== 'NUEVO') return null;
+    if (!issue.fecha_creacion) return null;
+
+    // Determinar límite según prioridad
+    const prioridad = (issue.prioridad || '').toLowerCase();
+    const esUrgente = prioridad.includes('urgente') || prioridad.includes('inmediata') || prioridad.includes('alta');
+    const limiteHoras = esUrgente ? 6 : 8;
+    const limiteMs = limiteHoras * 60 * 60 * 1000;
+
+    // Calcular tiempo transcurrido
+    const ahora = new Date().getTime();
+    const creacion = new Date(issue.fecha_creacion).getTime();
+    const transcurrido = ahora - creacion;
+    const porcentajeUsado = (transcurrido / limiteMs) * 100;
+    const porcentajeRestante = 100 - porcentajeUsado;
+
+    // Calcular horas y minutos restantes/vencidos
+    const msRestantes = limiteMs - transcurrido;
+    const horasRestantes = Math.floor(Math.abs(msRestantes) / 3600000);
+    const minutosRestantes = Math.floor((Math.abs(msRestantes) % 3600000) / 60000);
+
+    if (porcentajeUsado >= 100) {
+      return { color: 'rojo', texto: `Vencido hace ${horasRestantes}h ${minutosRestantes}m`, porcentaje: 100 };
+    } else if (porcentajeRestante <= 25) {
+      return { color: 'rojo', texto: `Quedan ${horasRestantes}h ${minutosRestantes}m`, porcentaje: porcentajeUsado };
+    } else if (porcentajeRestante <= 50) {
+      return { color: 'amarillo', texto: `Quedan ${horasRestantes}h ${minutosRestantes}m`, porcentaje: porcentajeUsado };
+    } else {
+      return { color: 'verde', texto: `Quedan ${horasRestantes}h ${minutosRestantes}m`, porcentaje: porcentajeUsado };
+    }
   }
 }

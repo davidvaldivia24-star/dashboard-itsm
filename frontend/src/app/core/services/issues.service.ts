@@ -19,6 +19,7 @@ export interface Issue {
   titulo: string;
   descripcion?: string;
   estado?: string;
+  estado_normalizado?: 'NUEVO' | 'EN_PROGRESO' | 'RESUELTO' | 'CERRADO';
   prioridad?: string;
   creado_por?: string;
   asignado_a?: string;

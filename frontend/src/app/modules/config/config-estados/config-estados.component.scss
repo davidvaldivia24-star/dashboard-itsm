@@ -1,0 +1,123 @@
+$verde-junta: #007A33;
+$verde-oscuro: #005a26;
+$blanco: #FFFFFF;
+$gris-claro: #f5f5f5;
+
+.config-container {
+  min-height: 100vh;
+  background: $gris-claro;
+}
+
+.config-header {
+  background: $verde-junta;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+
+  .header-content {
+    display: flex;
+    align-items: center;
+    padding: 16px 32px;
+    gap: 20px;
+  }
+
+  .logo-container img {
+    height: 55px;
+    background: white;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+
+  .titulo-container h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: $blanco;
+    margin: 0;
+  }
+
+  .subtitulo {
+    color: rgba(255,255,255,0.85);
+    margin: 2px 0 0;
+    font-size: 13px;
+  }
+
+  .btn-volver {
+    margin-left: auto;
+    color: $blanco;
+    border-color: rgba(255,255,255,0.5);
+  }
+}
+
+.contenido-card {
+  margin: 0 24px 24px;
+  border-radius: 8px !important;
+  border-top: 4px solid $verde-junta !important;
+}
+
+.tab-content {
+  padding: 24px 0;
+}
+
+.tabla-mappings {
+  width: 100%;
+  margin-bottom: 32px;
+
+  th.mat-header-cell {
+    background: $verde-junta;
+    color: $blanco;
+    font-weight: 600;
+  }
+
+  .sin-datos {
+    text-align: center;
+    padding: 24px;
+    color: #666;
+  }
+}
+
+.form-nuevo {
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: $verde-junta;
+    margin-bottom: 16px;
+  }
+
+  .form-fila {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+
+    mat-form-field { width: 260px; }
+
+    .flecha { color: #666; }
+
+    button {
+      background-color: $verde-junta !important;
+      color: $blanco !important;
+      height: 56px;
+    }
+  }
+}
+
+.badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &.norm-nuevo       { background: #e3f2fd; color: #1565c0; }
+  &.norm-en_progreso { background: #fff3e0; color: #e65100; }
+  &.norm-resuelto    { background: #e8f5ee; color: #005a26; }
+  &.norm-cerrado     { background: #f5f5f5; color: #424242; }
+}
+.loading-overlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px;
+
+  mat-spinner {
+    --mdc-circular-progress-active-indicator-color: #{$verde-junta};
+  }
+}

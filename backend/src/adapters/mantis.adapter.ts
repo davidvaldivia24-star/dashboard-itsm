@@ -4,6 +4,7 @@
 
 import * as soap from 'soap';
 import { Issue } from '../models/issue.model';
+import { normalizarEstado } from '../services/normalizer';
 
 interface MantisIssue {
   id: { $value: string };
@@ -103,6 +104,7 @@ export class MantisAdapter {
   // Traduce los estados de inglés a español
   // -------------------------------------------------------------------------
   private traducirEstado(estado: string): string {
+     
     const mapa: { [key: string]: string } = {
       'new':          'Nueva',
       'assigned':     'Asignada',
@@ -143,6 +145,7 @@ export class MantisAdapter {
       titulo:              mantisIssue.summary?.$value    || mantisIssue.summary?._    || 'Sin título',
       descripcion:         mantisIssue.description?.$value || mantisIssue.description?._ || '',
       estado:              this.traducirEstado(estadoRaw),
+      estado_normalizado:  normalizarEstado(estadoRaw, this.itsmSourceId),
       prioridad:           this.traducirPrioridad(prioridadRaw),
       creado_por:          mantisIssue.reporter?.name?.$value || mantisIssue.reporter?.name?._ || 'Desconocido',
       asignado_a:          mantisIssue.handler?.name?.$value  || mantisIssue.handler?.name?._  || 'Sin asignar',

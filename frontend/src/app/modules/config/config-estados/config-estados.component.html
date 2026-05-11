@@ -1,0 +1,110 @@
+<div class="config-container">
+
+  <div class="config-header">
+    <div class="header-content">
+      <div class="logo-container">
+        <img class="logo-junta" src="logo-junta.png" alt="Junta de Andalucía" />
+      </div>
+      <div class="titulo-container">
+        <h1>Configuración de Estados</h1>
+        <p class="subtitulo">Mapeo de estados por sistema ITSM</p>
+      </div>
+      <a mat-stroked-button routerLink="/issues" class="btn-volver">
+        <mat-icon>arrow_back</mat-icon>
+        Volver al panel
+      </a>
+    </div>
+  </div>
+
+  <mat-card class="contenido-card">
+    <mat-card-content>
+
+      <div class="loading-overlay" *ngIf="cargando">
+        <mat-spinner diameter="50"></mat-spinner>
+      </div>
+
+      <ng-container *ngIf="!cargando">
+        <mat-tab-group dynamicHeight>
+          <mat-tab *ngFor="let itsm of itsmSources" [label]="itsm.nombre">
+
+            <div class="tab-content">
+
+              <table mat-table [dataSource]="getMappingsPorITSM(itsm.id)" class="tabla-mappings">
+
+                <ng-container matColumnDef="estado_original">
+                  <th mat-header-cell *matHeaderCellDef>Estado original</th>
+                  <td mat-cell *matCellDef="let m">{{ m.estado_original }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="estado_normalizado">
+                  <th mat-header-cell *matHeaderCellDef>Estado normalizado</th>
+                  <td mat-cell *matCellDef="let m">
+                    <span class="badge" [ngClass]="'norm-' + m.estado_normalizado.toLowerCase()">
+                      {{ m.estado_normalizado }}
+                    </span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="acciones">
+                  <th mat-header-cell *matHeaderCellDef>Acciones</th>
+                  <td mat-cell *matCellDef="let m">
+                    <button mat-icon-button color="warn" matTooltip="Eliminar" (click)="eliminarMapping(m.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnasTabla"></tr>
+                <tr mat-row *matRowDef="let row; columns: columnasTabla;"></tr>
+
+                <tr class="mat-row" *matNoDataRow>
+                  <td class="mat-cell sin-datos" colspan="3">No hay mappings configurados</td>
+                </tr>
+
+              </table>
+
+              <div class="form-nuevo" [formGroup]="formularios[itsm.id]">
+                <h3>Añadir nuevo mapping</h3>
+                <div class="form-fila">
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Estado original</mat-label>
+                    <mat-select formControlName="estado_original">
+                      <mat-option *ngFor="let e of estadosSinMapping[itsm.id] || []" [value]="e">
+                        {{ e }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-icon class="flecha">arrow_forward</mat-icon>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Estado normalizado</mat-label>
+                    <mat-select formControlName="estado_normalizado">
+                      <mat-option *ngFor="let e of estadosNormalizados" [value]="e">{{ e }}</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <button mat-raised-button (click)="agregarMapping(itsm.id)"
+                          [disabled]="formularios[itsm.id]?.invalid">
+                    <mat-icon>add</mat-icon>
+                    Añadir
+                  </button>
+
+                </div>
+
+                <p *ngIf="(estadosSinMapping[itsm.id] || []).length === 0" class="sin-pendientes">
+                  ✅ Todos los estados están mapeados
+                </p>
+
+              </div>
+
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </ng-container>
+
+    </mat-card-content>
+  </mat-card>
+
+</div>

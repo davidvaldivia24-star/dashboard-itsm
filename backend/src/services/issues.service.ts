@@ -99,6 +99,7 @@ export class IssuesService {
          i.titulo,
          i.descripcion,
          i.estado,
+         i.estado_normalizado,
          i.prioridad,
          i.creado_por,
          i.asignado_a,
